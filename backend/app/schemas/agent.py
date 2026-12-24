@@ -3,6 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
+from app.services.tools import validate_agent_config
 
 
 class AgentCreate(BaseModel):
@@ -20,6 +21,11 @@ class AgentCreate(BaseModel):
             raise ValueError("value must not be blank")
         return value
 
+    @field_validator("config")
+    @classmethod
+    def config_must_be_valid(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return validate_agent_config(value)
+
 
 class AgentUpdate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
@@ -35,7 +41,10 @@ class AgentUpdate(BaseModel):
         if not value:
             raise ValueError("value must not be blank")
         return value
-
+    @field_validator("config")
+    @classmethod
+    def config_must_be_valid(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return validate_agent_config(value)
 
 class AgentResponse(BaseModel):
     id: UUID

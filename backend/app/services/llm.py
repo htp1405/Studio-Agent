@@ -6,7 +6,7 @@ DEFAULT_MODEL = "gemini-3.5-flash-lite"
 _client: genai.Client | None = None
 
 
-def _get_client() -> genai.Client:
+def get_client() -> genai.Client:
     global _client
     if _client is None:
         if not settings.GEMINI_API_KEY.strip():
@@ -16,7 +16,7 @@ def _get_client() -> genai.Client:
 
 
 def generate_text(prompt: str, system_prompt: str | None, model: str) -> str:
-    return _get_client().interactions.create(
+    return get_client().interactions.create(
         model=model,
         input=prompt,
         system_instruction=system_prompt or "",

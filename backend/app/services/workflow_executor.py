@@ -4,7 +4,8 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from app.services.llm import DEFAULT_MODEL, generate_text
+from app.services.agent_runner import run_agent
+from app.services.llm import DEFAULT_MODEL
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,7 @@ def load_plan(cur, workflow: dict) -> list[dict]:
         (workflow["id"],),
     )
     total_steps = cur.fetchone()["total"]
+    
     if total_steps == 0:
         raise ValueError("Workflow has no steps")
 
@@ -40,6 +42,8 @@ def load_plan(cur, workflow: dict) -> list[dict]:
             s.instruction,
             s.requires_approval,
             a.id AS agent_id,
+            a.project_id,
+            a.config,
             a.name,
             a.model,
             a.system_prompt
@@ -135,9 +139,15 @@ def run_steps(
     try:
         for step in plan:
             prompt = build_prompt(step["instruction"], original_input, output)
-            output = generate_text(
-                prompt, step["system_prompt"], step["model"] or DEFAULT_MODEL
+            tool_names = (step["config"] or {}).get("tools", [])
+            result = run_agent(
+                prompt,
+                step["system_prompt"],
+                step["model"] or DEFAULT_MODEL,
+                tool_names=tool_names,
+                project_id=step["project_id"],
             )
+            output = result.text
             if not output:
                 raise ValueError(f"{step['name']} returned no text")
 
@@ -147,6 +157,7 @@ def run_steps(
                     "agent": step["name"],
                     "instruction": step["instruction"],
                     "output": output,
+                    "tool_calls": result.tool_calls,
                 }
             )
             # MỚI: ghi ngay sau mỗi step, không đợi đến cuối

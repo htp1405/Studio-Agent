@@ -15,6 +15,7 @@ from app.api.v1.workflow_runs import router as workflow_run_router
 from app.api.v1.workflow_steps import router as workflow_steps_router
 from app.api.v1.approvals import router as approvals_router
 from app.api.v1.runs import router as runs_router
+from app.api.v1.tools import router as tools_router
 
 
 # @asynccontextmanager
@@ -74,6 +75,9 @@ app.include_router(agent_run_router, prefix="/api/v1")
 app.include_router(workflow_run_router, prefix="/api/v1")
 app.include_router(approvals_router, prefix="/api/v1")
 app.include_router(runs_router, prefix="/api/v1")
+
+
+app.include_router(tools_router, prefix="/api/v1")
 
 @app.get("/")
 def root():
